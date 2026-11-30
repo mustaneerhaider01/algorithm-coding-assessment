@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -31,7 +32,7 @@ export default function QueuePage() {
   const [starting, setStarting] = useState<number[]>([]); // tickets whose run request is in flight
   const statuses = TABS.find((t) => t.key === tab)?.statuses;
   const url = statuses ? `/api/tickets?status=${statuses.join(",")}` : "/api/tickets";
-  const { data, error, mutate } = useSWR<TicketList>(url, fetcher, { refreshInterval: 3000 });
+  const { data, error, isLoading, mutate } = useSWR<TicketList>(url, fetcher, { refreshInterval: 3000 });
 
   async function runAgent(ticketId: number) {
     setStarting((ids) => [...ids, ticketId]);
@@ -86,6 +87,16 @@ export default function QueuePage() {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {isLoading && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={8} className="h-48">
+                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                    <Loader2 className="size-6 animate-spin" aria-hidden />
+                    <span className="text-sm">Loading…</span>
+                  </div>
+                </TableCell>
+              </TableRow>
+            )}
             {data?.tickets.length === 0 && (
               <TableRow>
                 <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
