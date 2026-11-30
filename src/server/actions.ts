@@ -11,9 +11,7 @@ import { getConfig } from "./config";
 import { ConflictError, GuardrailError, NotFoundError, toAppError } from "./errors";
 import { executeAction } from "./executor";
 import { amountsMentionedCents, evaluate, type ActionRequest } from "./policy";
-
-/** decided_by value when the policy (not a human) approves an action. */
-export const AUTO_APPROVER = "auto-policy";
+import { AUTO_APPROVER } from "@/lib/reviewer-name";
 
 /** Per-run facts taken from the ticket row; nothing here comes from the model. */
 export type RunContext = { ticketId: number; runId: number; customerId: number; customerMessage: string };

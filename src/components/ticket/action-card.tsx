@@ -113,7 +113,6 @@ export function ActionCard({
               placeholder="Rejection note (required to reject)"
               rows={2}
             />
-            {!reviewer.trim() && <p className="text-amber-800">Enter your reviewer name in the header first.</p>}
           </div>
         ) : (
           <div className="space-y-1 border-t pt-3 text-muted-foreground">

@@ -129,11 +129,6 @@ export default function QueuePage() {
           </TableBody>
         </Table>
       </div>
-      {!reviewer.trim() && (
-        <p className="text-sm text-amber-800">
-          Enter your reviewer name in the header to run the agent or decide actions.
-        </p>
-      )}
     </div>
   );
 }

@@ -22,7 +22,7 @@ npm run dev                           # http://localhost:3000
 
 Then in the browser:
 
-1. Enter your reviewer name in the header. It's stored in localStorage and sent as `x-reviewer`.
+1. On first visit a dialog asks for your reviewer name (the page stays blurred until you enter one). It's stored in localStorage, sent as `x-reviewer`, and shown in the header.
 2. Seeded tickets start as **Not run yet**. Click **Run agent** on each one, or use the curl loop below.
 3. Open a ticket to review it. You get the customer message, the live order, the agent's summary, the proposed action with its policy reasons and a guardrail preview, Approve/Reject, and the full tool-call trace and audit log.
 4. Use **New request** to submit your own message as any customer.

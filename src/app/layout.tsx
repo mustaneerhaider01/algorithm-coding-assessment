@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
-import { ReviewerInput } from "@/components/reviewer";
+import { ReviewerIdentity } from "@/components/reviewer";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="font-semibold">
             Support Operations Console
           </Link>
-          <ReviewerInput />
+          <ReviewerIdentity />
         </header>
         <main className="flex-1 p-6">{children}</main>
         <Toaster richColors position="top-right" />
