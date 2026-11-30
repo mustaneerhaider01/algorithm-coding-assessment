@@ -8,11 +8,26 @@ The core rule: an incorrect refund or cancellation is worse than escalating too 
 
 ## Local setup
 
-Requires Node 24 and [Postgres.app](https://postgresapp.com/).
+Requires **Node 24** (what it was built and tested on) and a **PostgreSQL** server you can reach. Any currently supported version works (developed on 19), installed any way you like:
+
+- macOS: [Postgres.app](https://postgresapp.com/) or Homebrew (`brew install postgresql`)
+- Windows: the [EDB installer](https://www.postgresql.org/download/windows/) (includes pgAdmin)
+- Linux: your distribution's `postgresql` package
+- Or a hosted database (e.g. Supabase): skip `createdb` and use its connection string
+
+1. Create an empty database named `support`: `createdb support`, or `CREATE DATABASE support;` in psql, pgAdmin or DBeaver. On Windows, `createdb` needs a user, e.g. `createdb -U postgres support`.
+2. Copy `.env.example` to `.env.local` (`copy` on Windows) and set `DATABASE_URL` for your server, plus `ANTHROPIC_API_KEY`:
+
+   ```bash
+   # Postgres.app / Homebrew: your OS user, no password
+   DATABASE_URL=postgres://<your-username>@localhost:5432/support
+   # Installer or Linux package: usually the "postgres" user with the password you set
+   DATABASE_URL=postgres://postgres:<password>@localhost:5432/support
+   ```
+
+3. Install, migrate, seed and run:
 
 ```bash
-createdb support                      # Postgres.app's bin directory on your PATH
-cp .env.example .env.local            # set DATABASE_URL (your mac username) and ANTHROPIC_API_KEY
 npm install
 npm run db:migrate                    # applies drizzle/*.sql
 npm run db:seed                       # truncates and re-inserts: 6 customers, 21 orders, 10 tickets to process
@@ -32,6 +47,8 @@ To process every seeded ticket from the terminal:
 ```bash
 for id in $(seq 1 10); do curl -s -X POST -H 'x-reviewer: you' localhost:3000/api/tickets/$id/run; echo; done
 ```
+
+Shell examples in this README are bash (macOS, Linux, Git Bash or WSL on Windows). The `psql support -c "…"` lines are plain SQL: run the quoted query in any SQL client (pgAdmin, DBeaver), or add `-U postgres` if your server needs a user.
 
 To test two reviewers, open the app in two browsers (or a normal and a private window), set different names, and approve the same action. One executes. The other gets a toast like "Already executed by Sara at 22:41", and both screens converge on the same state.
 
