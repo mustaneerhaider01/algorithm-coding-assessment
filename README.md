@@ -128,13 +128,21 @@ Errors always use the shape `{ error: { code, message, current? } }`. `current` 
 
 ## Deployment (Vercel + Supabase)
 
-1. Create a Supabase project. Copy the **Transaction pooler** connection string (port 6543). The DB client already uses `prepare: false`, which the pooler requires.
-2. Point the migration and seed at it:
+1. Create a Supabase project. Under **Connect**, copy two connection strings:
+   - **Transaction pooler** (port 6543) → `DATABASE_URL`, used by the app. The DB client already uses `prepare: false`, which this pooler requires.
+   - **Session pooler** (port 5432) → `MIGRATION_DATABASE_URL`, used only by `npm run db:migrate` (DDL is safest on a session connection).
+
+   If the password contains special characters (`@ # / ? %`), URL-encode them.
+
+2. In Vercel, import the GitHub repo and set `DATABASE_URL` (Transaction pooler URL), `MIGRATION_DATABASE_URL` (Session pooler URL), `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, and `AUTO_REFUND_LIMIT_CENTS`. Deploy.
+
+   **Migrations run on every Vercel build** (`vercel.json`: `npm run db:migrate && npm run build`). Drizzle records applied migrations in `__drizzle_migrations`, so a build with no new migrations changes nothing. This includes preview deployments: give Preview environments their own database, or scope the two database variables to Production only, if previews must not touch production.
+
+3. Seed once, after the first deploy has created the tables (from your machine; command-line values take priority over `.env.local`):
    ```bash
-   DATABASE_URL='postgres://…pooler.supabase.com:6543/postgres' npm run db:migrate
    DATABASE_URL='postgres://…pooler.supabase.com:6543/postgres' npm run db:seed
    ```
-3. In Vercel, import the GitHub repo and set `DATABASE_URL` (Supabase URL), `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, and `AUTO_REFUND_LIMIT_CENTS`. Deploy. Nothing else changes.
+   The seed wipes all data; never run it again on a database you care about.
 4. Check it with `npm run race -- https://<your-app>.vercel.app <actionId>`.
 
 ## Known limits (v1)
