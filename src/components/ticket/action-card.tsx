@@ -88,8 +88,8 @@ export function ActionCard({
             }
           >
             {action.preview.ok
-              ? "Guardrail check on current order: would succeed"
-              : `Blocked: ${action.preview.reason}`}
+              ? "Approving now will succeed: order checks pass"
+              : `Approving now will fail: ${action.preview.reason}`}
           </div>
         )}
 
