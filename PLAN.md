@@ -220,3 +220,22 @@ AUTO_REFUND_LIMIT_CENTS=2500
 - [ ] Two concurrent approvals via `npm run race` → one 200, one 409, one row in `refunds`
 - [ ] Queue + ticket review work end-to-end in the browser; 409 shows updated state
 - [ ] `ARCHITECTURE.md`, `README.md`, `.env.example` complete
+
+---
+
+## 16. Changes made during implementation
+§1–15 are the plan as reviewed. These are the decisions made while building it, each tied to the section it amends.
+
+1. **Close escalation endpoint** (amends §7, §8). `POST /api/tickets/[id]/close` with header `x-reviewer` and body `{ note }` (required); 200 / 409. An escalation with no proposed action (e.g. order not found) otherwise had no way out of "Needs review". Compare-and-set: only from `needs_review` with no pending actions. Executes nothing. Ticket page shows a "Close escalation" card in that case.
+2. **Blocked attempts are stored** (amends §4, §6). An action the policy rejects is saved as a `proposed_actions` row with `status = 'failed'`, `decided_by = 'auto-policy'` and a `failure_reason`, so reviewers see what the agent tried. `proposed_actions.order_id` has no FK so attempts on nonexistent orders are kept. A ticket whose only attempts were blocked ends `rejected`.
+3. **409 vs 422** (clarifies §5). `ConflictError` (lost compare-and-set, Postgres `23505` / `23514`) → 409. `GuardrailError` (a rule fails on the current state, e.g. order shipped or refunded since the proposal) → 422, and the action is marked `failed`. The losing double-refund request sees the committed refund under the lock, so over HTTP it gets a 422.
+4. **One refund per order is a guardrail** (amends §3). The executor refuses a refund when `refunded_cents > 0`, mirroring `UNIQUE(refunds.order_id)`, so the refusal has a clear reason instead of a constraint error.
+5. **Customer-amount rule** (amends §3). If the customer's message names a dollar amount (`$500`, `$12.00`) and the proposed refund differs, it requires approval regardless of the auto-refund limit. Amounts are parsed from the ticket text in the DB, never from the model (`policy.ts` → `amountsMentionedCents`). The rule can only escalate, never permit. Added after testing showed the model substituting its own amount ($40 for a requested $500).
+6. **Ticket status after human decisions** (amends §6). `resolved` if any action on the ticket executed; otherwise `rejected` (reject) or `failed` (422). Applied once nothing is pending.
+7. **Approval while the agent is still finishing** (amends §5, §6). The Approve button appears as soon as an action is proposed, before the run ends. `finishRun` locks the run's actions and uses their current DB status, so an early approval leaves the ticket `resolved`, not stuck in review. Approval and run completion both lock actions before the ticket, so they can't deadlock.
+8. **One live agent run per ticket** (amends §4, §5, §7). Partial unique index `agent_runs (ticket_id) WHERE status = 'running'`. The run row is created inside the request under a `FOR UPDATE` lock on the ticket; a second "Run agent" gets 409. A `running` run older than 2 minutes is treated as dead and can be re-run.
+9. **Reserved reviewer names** (amends §7). `agent` and `auto-policy` are refused (400), so a human can't pose as the automatic approver in the audit trail.
+10. **A ticket's order is derived, not stored** (amends §4, §8). The queue's "order #" and the order card use the latest proposed action's order, else the last order the agent looked up. The order card shows only an order belonging to the ticket's customer.
+11. **Prompt behaviour** (amends §6). The system prompt states there is no conversation (the final text goes to a reviewer) and asks the model to request the amount the customer stated, so unsafe requests appear as blocked attempts. Behaviour only; safety does not depend on it. When the agent ends without acting, the escalation reason quotes the first sentence of its note (display only).
+12. **Ledger invariant** (amends §9, §10). `orders.refunded_cents = SUM(refunds.amount_cents)` for every order, asserted by `tests/integrity.test.ts`. Pre-refunded order #1007 is seeded with its full history (resolved ticket, completed run, action executed by "Sara", refund row, audit events) instead of a bare `refunded_cents`.
+13. **Tests added** (amends §10). Beyond the planned suites: concurrent run start (lock and DB index), the ledger invariant, the customer-amount rule through `proposeAction`, and approval-during-finish through `finishRun`.
