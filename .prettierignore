@@ -1,0 +1,7 @@
+.next
+node_modules
+drizzle
+package-lock.json
+next-env.d.ts
+PLAN.md
+AGENTS.md
